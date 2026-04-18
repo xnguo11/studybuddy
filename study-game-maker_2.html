@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Study Game Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface2: #f3f2ef;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.2);
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #9b9b94;
+    --green-bg: #eaf3de;
+    --green-border: #3b6d11;
+    --green-text: #173404;
+    --red-bg: #fcebeb;
+    --red-border: #a32d2d;
+    --red-text: #501313;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 680px; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+
+  .logo { font-family: 'DM Serif Display', Georgia, serif; font-size: 28px; color: var(--text); margin-bottom: 6px; letter-spacing: -0.5px; }
+  .tagline { font-size: 14px; color: var(--text2); margin-bottom: 2rem; }
+
+  /* API Key banner */
+  .api-banner { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .api-banner label { font-size: 13px; color: var(--text2); white-space: nowrap; }
+  .api-banner input { flex: 1; min-width: 200px; padding: 7px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 13px; font-family: 'DM Sans', sans-serif; background: var(--surface2); color: var(--text); outline: none; }
+  .api-banner input:focus { border-color: var(--border-strong); }
+  .api-banner a { font-size: 12px; color: var(--text3); text-decoration: underline; white-space: nowrap; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.25rem; }
+  .tab { padding: 7px 18px; border: 0.5px solid var(--border); border-radius: 99px; font-size: 13px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; background: transparent; color: var(--text2); transition: all 0.15s; }
+  .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tab:hover:not(.active) { background: var(--surface2); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Upload zone */
+  .upload-zone { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg); padding: 2.25rem 1.5rem; text-align: center; cursor: pointer; transition: all 0.15s; margin-bottom: 1rem; }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--text); background: var(--surface2); }
+  .upload-zone .uz-icon { font-size: 26px; margin-bottom: 10px; }
+  .upload-zone p { font-size: 14px; color: var(--text2); }
+  .upload-zone strong { color: var(--text); font-weight: 500; }
+  #file-input { display: none; }
+
+  /* File pills */
+  .file-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .file-pill { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 0.5px solid var(--border); color: var(--text2); background: var(--surface2); display: flex; align-items: center; gap: 6px; }
+  .file-pill button { background: none; border: none; cursor: pointer; font-size: 15px; color: var(--text3); padding: 0; line-height: 1; }
+
+  /* Game type grid */
+  .section-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .game-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.25rem; }
+  .game-card { border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 10px; cursor: pointer; transition: all 0.15s; background: var(--surface); text-align: left; }
+  .game-card:hover { border-color: var(--border-strong); background: var(--surface2); }
+  .game-card.selected { border: 2px solid var(--text); background: var(--surface2); }
+  .game-card .emoji { font-size: 17px; display: block; margin-bottom: 5px; }
+  .game-card .gname { font-size: 13px; font-weight: 500; color: var(--text); }
+  .game-card .gdesc { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  /* Inputs */
+  textarea { width: 100%; border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 14px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--text); background: var(--surface); resize: vertical; min-height: 90px; outline: none; line-height: 1.6; }
+  textarea:focus { border-color: var(--border-strong); }
+
+  /* Generate button */
+  .gen-btn { width: 100%; padding: 11px; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; background: var(--text); color: var(--bg); margin-top: 12px; transition: opacity 0.15s, transform 0.1s; letter-spacing: -0.2px; }
+  .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .gen-btn:not(:disabled):hover { opacity: 0.88; }
+  .gen-btn:not(:disabled):active { transform: scale(0.99); }
+
+  /* Separator */
+  .separator { display: flex; align-items: center; gap: 12px; margin: 2rem 0 1.25rem; color: var(--text3); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .separator::before, .separator::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+
+  /* Game frame */
+  .game-frame { border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); }
+  .game-header { padding: 12px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .game-header .gtitle { font-size: 14px; font-weight: 500; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 99px; background: var(--surface2); color: var(--text2); border: 0.5px solid var(--border); white-space: nowrap; }
+  .new-btn { font-size: 12px; padding: 5px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); background: transparent; cursor: pointer; color: var(--text2); font-family: 'DM Sans', sans-serif; transition: all 0.15s; white-space: nowrap; }
+  .new-btn:hover { background: var(--surface2); }
+  .game-content { padding: 1.5rem; min-height: 260px; }
+
+  /* Loading dots */
+  .dots { display: flex; gap: 5px; justify-content: center; align-items: center; padding: 2.5rem 0; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); animation: pulse 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,100%{opacity:.3;transform:scale(.8)} 50%{opacity:1;transform:scale(1)} }
+
+  /* Score bar */
+  .score-bar { display: flex; gap: 14px; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .score-item { font-size: 13px; color: var(--text2); }
+  .score-item strong { color: var(--text); font-weight: 500; }
+
+  /* Question */
+  .q-text { font-size: 17px; font-weight: 500; color: var(--text); margin-bottom: 1.25rem; line-height: 1.5; letter-spacing: -0.2px; }
+
+  /* Options */
+  .options { display: grid; gap: 8px; }
+  .option { padding: 11px 16px; border: 0.5px solid var(--border); border-radius: var(--radius); cursor: pointer; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--text); background: var(--surface); text-align: left; transition: all 0.15s; line-height: 1.4; }
+  .option:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface2); }
+  .option.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .option.wrong { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+  .option:disabled { cursor: not-allowed; }
+
+  /* Feedback */
+  .feedback { margin-top: 1rem; padding: 12px 14px; border-radius: var(--radius); font-size: 14px; line-height: 1.5; }
+  .feedback.correct { background: var(--green-bg); color: var(--green-text); border: 0.5px solid var(--green-border); }
+  .feedback.wrong { background: var(--red-bg); color: var(--red-text); border: 0.5px solid var(--red-border); }
+
+  /* Next/Check button */
+  .next-btn, .check-btn { margin-top: 12px; padding: 9px 22px; border: 0.5px solid var(--border); border-radius: var(--radius); background: var(--text); color: var(--bg); font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: opacity 0.15s; }
+  .next-btn:hover, .check-btn:hover { opacity: 0.85; }
+
+  /* Flashcard */
+  .flash-wrap { perspective: 700px; margin: 0 auto; cursor: pointer; max-width: 500px; }
+  .flash-inner { position: relative; width: 100%; min-height: 170px; transition: transform 0.42s cubic-bezier(.4,0,.2,1); transform-style: preserve-3d; }
+  .flash-inner.flipped { transform: rotateY(180deg); }
+  .flash-face { position: absolute; width: 100%; min-height: 170px; backface-visibility: hidden; border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--surface); text-align: center; }
+  .flash-back { transform: rotateY(180deg); background: var(--surface2); }
+  .flash-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .flash-text { font-size: 18px; font-weight: 500; color: var(--text); line-height: 1.4; letter-spacing: -0.3px; }
+  .flash-controls { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .flash-btn { padding: 7px 20px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 13px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; background: transparent; color: var(--text2); transition: all 0.15s; }
+  .flash-btn:hover { background: var(--surface2); }
+  .flash-btn.knew { border-color: var(--green-border); color: var(--green-text); background: var(--green-bg); }
+  .flash-btn.knew:hover { background: #c0dd97; }
+
+  /* Fill-in */
+  .fill-input { width: 100%; padding: 10px 14px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 15px; font-family: 'DM Sans', sans-serif; color: var(--text); background: var(--surface); margin-bottom: 10px; outline: none; }
+  .fill-input:focus { border-color: var(--border-strong); }
+  .hint { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+
+  /* Matching */
+  .matching-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .match-col-label { font-size: 11px; color: var(--text3); text-align: center; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .match-item { padding: 10px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 13px; cursor: pointer; background: var(--surface); color: var(--text); transition: all 0.15s; text-align: center; line-height: 1.4; }
+  .match-item:hover:not(.matched):not(.selected) { background: var(--surface2); border-color: var(--border-strong); }
+  .match-item.selected { border-color: var(--text); background: var(--surface2); }
+  .match-item.matched { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); cursor: default; }
+  .match-item.wrong-flash { background: var(--red-bg); border-color: var(--red-border); }
+
+  /* Summary */
+  .summary { text-align: center; padding: 1rem 0; }
+  .summary-score { font-family: 'DM Serif Display', serif; font-size: 52px; color: var(--text); margin-bottom: 4px; letter-spacing: -1px; }
+  .summary-sub { font-size: 14px; color: var(--text2); margin-bottom: 1.5rem; }
+  .replay-btn { padding: 10px 30px; border: 0.5px solid var(--border); border-radius: var(--radius); background: var(--text); color: var(--bg); font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: opacity 0.15s; }
+  .replay-btn:hover { opacity: 0.85; }
+
+  /* Error */
+  .error-box { padding: 14px 16px; background: var(--red-bg); border: 0.5px solid var(--red-border); border-radius: var(--radius); font-size: 14px; color: var(--red-text); line-height: 1.5; }
+  .error-box code { font-size: 12px; opacity: 0.75; display: block; margin-top: 6px; }
+
+  /* Round pill */
+  .round-pill { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 99px; background: var(--surface2); color: var(--text2); border: 0.5px solid var(--border); margin-bottom: 12px; }
+
+  @media (max-width: 480px) {
+    .game-types { grid-template-columns: repeat(2, 1fr); }
+    .matching-grid { grid-template-columns: 1fr; }
+    .page { padding: 2rem 1rem 5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="logo">Study Game Maker</div>
+  <p class="tagline">Upload your notes or describe a topic — get an interactive study game instantly</p>
+
+  <!-- API Key input -->
+  <div class="api-banner">
+    <label>Anthropic API key</label>
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+    <a href="https://console.anthropic.com/settings/keys" target="_blank">Get key ↗</a>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('files')">From files</button>
+    <button class="tab" onclick="switchTab('prompt')">From prompt</button>
+  </div>
+
+  <div id="panel-files" class="panel active">
+    <div class="upload-zone" id="drop-zone"
+      onclick="document.getElementById('file-input').click()"
+      ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <div class="uz-icon">📂</div>
+      <p><strong>Click to upload</strong> or drag files here</p>
+      <p style="margin-top:4px;font-size:12px;color:#9b9b94;">TXT, MD, PDF* — notes, textbooks, slides</p>
+      <p style="margin-top:2px;font-size:11px;color:#9b9b94;">*PDF text extracted automatically</p>
+    </div>
+    <input type="file" id="file-input" multiple accept=".txt,.md,.pdf" onchange="handleFiles(event)">
+    <div class="file-list" id="file-list"></div>
+    <div class="section-label" style="margin-top:4px;">Choose game type</div>
+    <div class="game-types" id="game-types-files"></div>
+    <button class="gen-btn" id="gen-btn-files" onclick="generateFromFiles()" disabled>Generate game</button>
+  </div>
+
+  <div id="panel-prompt" class="panel">
+    <textarea id="topic-prompt" placeholder="E.g. 'French Revolution causes and effects', 'Python list comprehensions', 'Cell mitosis stages'..."></textarea>
+    <div class="section-label" style="margin-top:12px;">Choose game type</div>
+    <div class="game-types" id="game-types-prompt"></div>
+    <button class="gen-btn" id="gen-btn-prompt" onclick="generateFromPrompt()">Generate game</button>
+  </div>
+
+  <div id="game-area" style="display:none;">
+    <div class="separator">your game</div>
+    <div class="game-frame">
+      <div class="game-header">
+        <span class="gtitle" id="game-title">Game</span>
+        <span class="badge" id="game-badge">Quiz</span>
+        <button class="new-btn" onclick="resetGame()">New game</button>
+      </div>
+      <div class="game-content" id="game-content"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const GAME_TYPES = [
+  { id:'mcq',       emoji:'🎯', name:'Quiz',         desc:'Multiple choice' },
+  { id:'flashcards',emoji:'🃏', name:'Flashcards',   desc:'Flip to reveal' },
+  { id:'fillin',    emoji:'✏️', name:'Fill in blank', desc:'Type the answer' },
+  { id:'matching',  emoji:'🔗', name:'Matching',     desc:'Connect pairs' },
+  { id:'truefalse', emoji:'⚖️', name:'True / False', desc:'Quick fire' },
+  { id:'bestof',    emoji:'🏆', name:'Boss round',   desc:'Mixed challenge' }
+];
+
+let selectedType = { files: 'mcq', prompt: 'mcq' };
+let fileContents = [];
+let gameData = null;
+let currentQ = 0, score = 0, answered = false;
+let flashIdx = 0, flashKnew = 0;
+let matchSelected = null, matchDone = 0, matchPairs = [];
+let bestOfSection = 0, bestOfScore = 0;
+
+function renderTypeGrid(id, tab) {
+  document.getElementById(id).innerHTML = GAME_TYPES.map(g => `
+    <div class="game-card ${selectedType[tab]===g.id?'selected':''}" onclick="selectType('${g.id}','${tab}','${id}')">
+      <span class="emoji">${g.emoji}</span>
+      <div class="gname">${g.name}</div>
+      <div class="gdesc">${g.desc}</div>
+    </div>`).join('');
+}
+renderTypeGrid('game-types-files','files');
+renderTypeGrid('game-types-prompt','prompt');
+
+function selectType(id, tab, gridId) {
+  selectedType[tab] = id;
+  renderTypeGrid(gridId, tab);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['files','prompt'][i]===tab));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+}
+
+function dragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('drag'); }
+function dragLeave() { document.getElementById('drop-zone').classList.remove('drag'); }
+function dropFile(e) { e.preventDefault(); dragLeave(); handleFilesRaw(e.dataTransfer.files); }
+function handleFiles(e) { handleFilesRaw(e.target.files); }
+
+function handleFilesRaw(files) {
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      // Basic text extraction — works for .txt and .md; PDF gives raw bytes as text fallback
+      let content = ev.target.result;
+      if (typeof content !== 'string') content = new TextDecoder('utf-8', {fatal:false}).decode(content);
+      fileContents.push({ name: file.name, content: content.slice(0, 9000) });
+      renderPills();
+      document.getElementById('gen-btn-files').disabled = false;
+    };
+    if (file.name.endsWith('.pdf')) {
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.readAsText(file);
+    }
+  });
+}
+
+function removeFile(i) {
+  fileContents.splice(i, 1);
+  renderPills();
+  document.getElementById('gen-btn-files').disabled = fileContents.length === 0;
+}
+
+function renderPills() {
+  document.getElementById('file-list').innerHTML =
+    fileContents.map((f,i)=>`<div class="file-pill">${f.name}<button onclick="removeFile(${i})">×</button></div>`).join('');
+}
+
+function buildPrompt(content, type) {
+  const instructions = {
+    mcq: 'Create exactly 6 multiple-choice questions. Return a JSON array of objects each with: "question" (string), "options" (array of exactly 4 strings), "answer" (integer 0-3), "explanation" (string).',
+    flashcards: 'Create exactly 8 flashcard pairs. Return a JSON array of objects each with: "front" (string) and "back" (string).',
+    fillin: 'Create exactly 6 fill-in-the-blank sentences. Return a JSON array of objects each with: "sentence" (string with ___ for the blank), "answer" (string), "hint" (string).',
+    matching: 'Create exactly 6 matching pairs. Return a JSON array of objects each with: "term" (string) and "definition" (string).',
+    truefalse: 'Create exactly 8 true/false questions. Return a JSON array of objects each with: "statement" (string), "answer" (boolean true or false), "explanation" (string).',
+    bestof: 'Create a mixed boss-round set. Return a single JSON object with three keys: "mcq" (array of 3 objects each with question/options/answer/explanation), "truefalse" (array of 3 objects each with statement/answer/explanation), "flashcards" (array of 3 objects each with front/back).'
+  };
+  return `You are a study game content generator. Based on the content below, ${instructions[type]}
+
+IMPORTANT: Return ONLY valid JSON. No markdown code fences, no preamble, no explanation. Just the raw JSON.
+
+Content:
+${content.slice(0, 7000)}`;
+}
+
+async function callClaude(prompt) {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) throw new Error('Please enter your Anthropic API key above.');
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 2048,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API error ${resp.status}`);
+  }
+
+  const data = await resp.json();
+  const text = data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+  const clean = text.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'').trim();
+  return JSON.parse(clean);
+}
+
+async function generateFromFiles() {
+  const content = fileContents.map(f=>`=== ${f.name} ===\n${f.content}`).join('\n\n');
+  const type = selectedType.files;
+  const label = fileContents.map(f=>f.name).join(', ');
+  showLoading(type, label);
+  try {
+    const raw = await callClaude(buildPrompt(content, type));
+    startGame(raw, type, label);
+  } catch(e) { showError(e); }
+}
+
+async function generateFromPrompt() {
+  const topic = document.getElementById('topic-prompt').value.trim();
+  if (!topic) return;
+  const type = selectedType.prompt;
+  showLoading(type, topic);
+  try {
+    const raw = await callClaude(buildPrompt(`Topic to generate study content about: ${topic}`, type));
+    startGame(raw, type, topic);
+  } catch(e) { showError(e); }
+}
+
+function showLoading(type, label) {
+  document.getElementById('game-area').style.display = 'block';
+  const short = label.length > 42 ? label.slice(0,42)+'…' : label;
+  document.getElementById('game-title').textContent = short;
+  const t = GAME_TYPES.find(g=>g.id===type);
+  document.getElementById('game-badge').textContent = t ? t.name : type;
+  document.getElementById('game-content').innerHTML = '<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  document.getElementById('game-area').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function showError(e) {
+  document.getElementById('game-content').innerHTML = `<div class="error-box">Something went wrong.<code>${e.message}</code></div>`;
+}
+
+function resetGame() {
+  document.getElementById('game-area').style.display = 'none';
+  gameData = null; currentQ = 0; score = 0; answered = false;
+  flashIdx = 0; flashKnew = 0; matchSelected = null; matchDone = 0; matchPairs = [];
+  bestOfSection = 0; bestOfScore = 0;
+}
+
+function startGame(raw, type, label) {
+  gameData = raw;
+  currentQ = 0; score = 0; answered = false;
+  flashIdx = 0; flashKnew = 0; matchSelected = null; matchDone = 0; matchPairs = [];
+  bestOfSection = 0; bestOfScore = 0;
+  renderGame(type);
+}
+
+function renderGame(type) {
+  const el = document.getElementById('game-content');
+  if (!gameData) return;
+  if (type==='mcq') renderMCQ(el);
+  else if (type==='flashcards') renderFlashcard(el);
+  else if (type==='fillin') renderFillIn(el);
+  else if (type==='matching') renderMatching(el);
+  else if (type==='truefalse') renderTrueFalse(el);
+  else if (type==='bestof') renderBestOf(el);
+}
+
+/* ── MCQ ── */
+function renderMCQ(el) {
+  const data = Array.isArray(gameData) ? gameData : [];
+  if (currentQ >= data.length) { showSummary(el, score, data.length, 'mcq'); return; }
+  const q = data[currentQ]; answered = false;
+  el.innerHTML = `
+    <div class="score-bar">
+      <span class="score-item">Question <strong>${currentQ+1}</strong> / ${data.length}</span>
+      <span class="score-item">Score <strong>${score}</strong></span>
+    </div>
+    <div class="q-text">${q.question}</div>
+    <div class="options">${q.options.map((o,i)=>`<button class="option" onclick="pickMCQ(${i},${q.answer})">${o}</button>`).join('')}</div>
+    <div id="fb"></div>`;
+}
+function pickMCQ(idx, ans) {
+  if (answered) return; answered = true;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o=>o.disabled=true);
+  opts[idx].classList.add(idx===ans?'correct':'wrong');
+  if (idx!==ans) opts[ans].classList.add('correct');
+  if (idx===ans) score++;
+  const q = (Array.isArray(gameData)?gameData:[])[currentQ];
+  document.getElementById('fb').innerHTML = `
+    <div class="feedback ${idx===ans?'correct':'wrong'}">${idx===ans?'Correct!':'Wrong.'} ${q.explanation||''}</div>
+    <button class="next-btn" onclick="currentQ++;renderMCQ(document.getElementById('game-content'))">Next →</button>`;
+}
+
+/* ── Flashcard ── */
+function renderFlashcard(el) {
+  const data = Array.isArray(gameData) ? gameData : [];
+  if (flashIdx >= data.length) {
+    el.innerHTML = `<div class="summary"><div class="summary-score">${flashKnew}/${data.length}</div><div class="summary-sub">cards you knew</div><button class="replay-btn" onclick="flashIdx=0;flashKnew=0;renderFlashcard(document.getElementById('game-content'))">Replay</button></div>`;
+    return;
+  }
+  const card = data[flashIdx];
+  el.innerHTML = `
+    <div class="score-bar"><span class="score-item">Card <strong>${flashIdx+1}</strong> / ${data.length}</span><span class="score-item">Knew <strong>${flashKnew}</strong></span></div>
+    <div class="flash-wrap" id="fw" onclick="flipCard()">
+      <div class="flash-inner" id="fi">
+        <div class="flash-face"><div class="flash-label">Tap to flip</div><div class="flash-text">${card.front}</div></div>
+        <div class="flash-face flash-back"><div class="flash-label">Answer</div><div class="flash-text">${card.back}</div></div>
+      </div>
+    </div>
+    <div class="flash-controls" id="fc-btns" style="display:none;">
+      <button class="flash-btn" onclick="nextFlash(false)">Still learning</button>
+      <button class="flash-btn knew" onclick="nextFlash(true)">I knew it</button>
+    </div>`;
+}
+function flipCard() {
+  document.getElementById('fi').classList.toggle('flipped');
+  document.getElementById('fc-btns').style.display='flex';
+  document.getElementById('fw').style.cursor='default';
+  document.getElementById('fw').onclick=null;
+}
+function nextFlash(knew) { if(knew) flashKnew++; flashIdx++; renderFlashcard(document.getElementById('game-content')); }
+
+/* ── Fill In ── */
+function renderFillIn(el) {
+  const data = Array.isArray(gameData) ? gameData : [];
+  if (currentQ >= data.length) { showSummary(el, score, data.length, 'fillin'); return; }
+  const q = data[currentQ]; answered = false;
+  const display = q.sentence.replace('___','<span style="border-bottom:2px solid var(--text);padding:0 28px;"></span>');
+  el.innerHTML = `
+    <div class="score-bar"><span class="score-item">Q <strong>${currentQ+1}</strong> / ${data.length}</span><span class="score-item">Score <strong>${score}</strong></span></div>
+    <div class="q-text">${display}</div>
+    <p class="hint">Hint: ${q.hint||''}</p>
+    <input class="fill-input" id="fill-ans" placeholder="Your answer..." onkeydown="if(event.key==='Enter')checkFill()">
+    <button class="check-btn" onclick="checkFill()">Check</button>
+    <div id="fb"></div>`;
+  setTimeout(()=>{ const inp=document.getElementById('fill-ans'); if(inp) inp.focus(); }, 80);
+}
+function checkFill() {
+  if (answered) return;
+  const inp = document.getElementById('fill-ans');
+  if (!inp) return;
+  const val = inp.value.trim().toLowerCase();
+  const q = (Array.isArray(gameData)?gameData:[])[currentQ];
+  const correct = q.answer.trim().toLowerCase();
+  const isRight = val===correct || correct.includes(val) || val.includes(correct.split(' ')[0]);
+  answered = true; inp.disabled = true;
+  if (isRight) score++;
+  document.getElementById('fb').innerHTML = `
+    <div class="feedback ${isRight?'correct':'wrong'}">${isRight?'Correct!':'The answer was: <strong>'+q.answer+'</strong>'}</div>
+    <button class="next-btn" onclick="currentQ++;renderFillIn(document.getElementById('game-content'))">Next →</button>`;
+}
+
+/* ── Matching ── */
+function renderMatching(el) {
+  const data = Array.isArray(gameData) ? gameData : [];
+  matchPairs = data.map((p,i)=>({...p,id:i,matched:false}));
+  const shuffled = [...matchPairs].sort(()=>Math.random()-.5);
+  matchDone = 0; matchSelected = null;
+  el.innerHTML = `
+    <div class="score-bar"><span class="score-item">Match all <strong>${matchPairs.length}</strong> pairs</span><span class="score-item">Matched <strong id="mdone">0</strong></span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;">
+      <div class="match-col-label">Terms</div>
+      <div class="match-col-label">Definitions</div>
+    </div>
+    <div class="matching-grid">
+      ${matchPairs.map(p=>`<div class="match-item" id="term-${p.id}" onclick="selectMatch('term',${p.id})">${p.term}</div>`).join('')}
+      ${shuffled.map(p=>`<div class="match-item" id="def-${p.id}" onclick="selectMatch('def',${p.id})">${p.definition}</div>`).join('')}
+    </div>
+    <div id="mfb"></div>`;
+}
+function selectMatch(side, id) {
+  const el = document.getElementById((side==='term'?'term-':'def-')+id);
+  if (el.classList.contains('matched')) return;
+  if (!matchSelected) {
+    matchSelected = {side,id}; el.classList.add('selected');
+  } else {
+    if (matchSelected.side===side) {
+      document.getElementById((matchSelected.side==='term'?'term-':'def-')+matchSelected.id).classList.remove('selected');
+      matchSelected = {side,id}; el.classList.add('selected'); return;
+    }
+    const termId = side==='def' ? matchSelected.id : id;
+    const defId  = side==='def' ? id : matchSelected.id;
+    document.getElementById('term-'+matchSelected.id).classList.remove('selected');
+    if (termId===defId) {
+      document.getElementById('term-'+termId).classList.add('matched');
+      document.getElementById('def-'+defId).classList.add('matched');
+      matchDone++;
+      document.getElementById('mdone').textContent = matchDone;
+      if (matchDone===matchPairs.length)
+        document.getElementById('mfb').innerHTML = `<div class="feedback correct" style="margin-top:14px;">All matched! Perfect!</div><button class="replay-btn" style="margin-top:12px;" onclick="renderMatching(document.getElementById('game-content'))">Play again</button>`;
+    } else {
+      const te=document.getElementById('term-'+termId), de=document.getElementById('def-'+defId);
+      te.classList.add('wrong-flash'); de.classList.add('wrong-flash');
+      setTimeout(()=>{te.classList.remove('wrong-flash');de.classList.remove('wrong-flash');},600);
+    }
+    matchSelected = null;
+  }
+}
+
+/* ── True/False ── */
+function renderTrueFalse(el) {
+  const data = Array.isArray(gameData) ? gameData : [];
+  if (currentQ >= data.length) { showSummary(el, score, data.length, 'truefalse'); return; }
+  const q = data[currentQ]; answered = false;
+  el.innerHTML = `
+    <div class="score-bar"><span class="score-item">Q <strong>${currentQ+1}</strong> / ${data.length}</span><span class="score-item">Score <strong>${score}</strong></span></div>
+    <div class="q-text">${q.statement}</div>
+    <div class="options">
+      <button class="option" onclick="pickTF(true,${q.answer})">True</button>
+      <button class="option" onclick="pickTF(false,${q.answer})">False</button>
+    </div>
+    <div id="fb"></div>`;
+}
+function pickTF(val, ans) {
+  if (answered) return; answered = true;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o=>o.disabled=true);
+  const ok = val===ans;
+  opts[val?0:1].classList.add(ok?'correct':'wrong');
+  if (!ok) opts[ans?0:1].classList.add('correct');
+  if (ok) score++;
+  const q = (Array.isArray(gameData)?gameData:[])[currentQ];
+  document.getElementById('fb').innerHTML = `
+    <div class="feedback ${ok?'correct':'wrong'}">${ok?'Correct!':'Wrong.'} ${q.explanation||''}</div>
+    <button class="next-btn" onclick="currentQ++;renderTrueFalse(document.getElementById('game-content'))">Next →</button>`;
+}
+
+/* ── Boss Round ── */
+function renderBestOf(el) {
+  bestOfSection = 0; bestOfScore = 0; currentQ = 0; score = 0;
+  renderBestOfMCQ(el);
+}
+function renderBestOfMCQ(el) {
+  const data = gameData.mcq||[];
+  if (currentQ>=data.length) { bestOfScore+=score; currentQ=0; score=0; renderBestOfTF(el); return; }
+  const q = data[currentQ]; answered = false;
+  el.innerHTML = `
+    <div class="round-pill">Round 1 — Quiz</div>
+    <div class="score-bar"><span class="score-item">Q <strong>${currentQ+1}</strong> / ${data.length}</span><span class="score-item">Score <strong>${score}</strong></span></div>
+    <div class="q-text">${q.question}</div>
+    <div class="options">${q.options.map((o,i)=>`<button class="option" onclick="pickBestMCQ(${i},${q.answer})">${o}</button>`).join('')}</div>
+    <div id="fb"></div>`;
+}
+function pickBestMCQ(idx, ans) {
+  if (answered) return; answered = true;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o=>o.disabled=true);
+  opts[idx].classList.add(idx===ans?'correct':'wrong');
+  if (idx!==ans) opts[ans].classList.add('correct');
+  if (idx===ans) score++;
+  const q = (gameData.mcq||[])[currentQ];
+  document.getElementById('fb').innerHTML = `
+    <div class="feedback ${idx===ans?'correct':'wrong'}">${idx===ans?'Correct!':'Wrong.'} ${q.explanation||''}</div>
+    <button class="next-btn" onclick="currentQ++;renderBestOfMCQ(document.getElementById('game-content'))">Next →</button>`;
+}
+function renderBestOfTF(el) {
+  const data = gameData.truefalse||[];
+  if (currentQ>=data.length) { bestOfScore+=score; currentQ=0; score=0; flashIdx=0; flashKnew=0; renderBestOfFC(el); return; }
+  const q = data[currentQ]; answered = false;
+  el.innerHTML = `
+    <div class="round-pill">Round 2 — True / False</div>
+    <div class="score-bar"><span class="score-item">Q <strong>${currentQ+1}</strong> / ${data.length}</span></div>
+    <div class="q-text">${q.statement}</div>
+    <div class="options">
+      <button class="option" onclick="pickBestTF(true,${q.answer})">True</button>
+      <button class="option" onclick="pickBestTF(false,${q.answer})">False</button>
+    </div>
+    <div id="fb"></div>`;
+}
+function pickBestTF(val, ans) {
+  if (answered) return; answered = true;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o=>o.disabled=true);
+  const ok = val===ans;
+  opts[val?0:1].classList.add(ok?'correct':'wrong');
+  if (!ok) opts[ans?0:1].classList.add('correct');
+  if (ok) score++;
+  const q = (gameData.truefalse||[])[currentQ];
+  document.getElementById('fb').innerHTML = `
+    <div class="feedback ${ok?'correct':'wrong'}">${ok?'Correct!':'Wrong.'} ${q.explanation||''}</div>
+    <button class="next-btn" onclick="currentQ++;renderBestOfTF(document.getElementById('game-content'))">Next →</button>`;
+}
+function renderBestOfFC(el) {
+  const data = gameData.flashcards||[];
+  if (flashIdx>=data.length) {
+    const total = (gameData.mcq||[]).length+(gameData.truefalse||[]).length+data.length;
+    el.innerHTML = `<div class="summary"><div class="summary-score">${bestOfScore+flashKnew}/${total}</div><div class="summary-sub">Boss round complete!</div><button class="replay-btn" onclick="renderBestOf(document.getElementById('game-content'))">Play again</button></div>`;
+    return;
+  }
+  const card = data[flashIdx];
+  el.innerHTML = `
+    <div class="round-pill">Round 3 — Flashcards</div>
+    <div class="score-bar"><span class="score-item">Card <strong>${flashIdx+1}</strong> / ${data.length}</span></div>
+    <div class="flash-wrap" id="fw" onclick="flipBestFC()">
+      <div class="flash-inner" id="fi">
+        <div class="flash-face"><div class="flash-label">Tap to flip</div><div class="flash-text">${card.front}</div></div>
+        <div class="flash-face flash-back"><div class="flash-label">Answer</div><div class="flash-text">${card.back}</div></div>
+      </div>
+    </div>
+    <div class="flash-controls" id="fc-btns" style="display:none;">
+      <button class="flash-btn" onclick="flashIdx++;renderBestOfFC(document.getElementById('game-content'))">Still learning</button>
+      <button class="flash-btn knew" onclick="flashIdx++;flashKnew++;renderBestOfFC(document.getElementById('game-content'))">I knew it</button>
+    </div>`;
+}
+function flipBestFC() {
+  document.getElementById('fi').classList.add('flipped');
+  document.getElementById('fc-btns').style.display='flex';
+  document.getElementById('fw').onclick=null;
+}
+
+/* ── Summary ── */
+function showSummary(el, sc, total, type) {
+  const pct = Math.round((sc/total)*100);
+  const msg = pct>=80?'Excellent work!':pct>=60?'Good effort!':'Keep studying!';
+  el.innerHTML = `<div class="summary">
+    <div class="summary-score">${sc}/${total}</div>
+    <div class="summary-sub">${pct}% — ${msg}</div>
+    <button class="replay-btn" onclick="currentQ=0;score=0;answered=false;renderGame('${type}')">Play again</button>
+  </div>`;
+}
+</script>
+</body>
+</html>
